@@ -93,3 +93,7 @@ dialog::backdrop{background:#0008}
 .toast{background:var(--ink);color:#fff;padding:10px 14px;border-radius:8px;box-shadow:0 4px 14px #0004;overflow-wrap:anywhere}
 .toast.error{background:var(--red)}.toast.success{background:var(--pine)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.card.due{border:2px solid var(--pine);margin-bottom:18px}
+.card.due .row{margin-top:2px}
+a.btn{text-decoration:none;display:inline-block}

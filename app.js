@@ -9,7 +9,7 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const defaults = () => ({
   apiUrl: "https://gate.whapi.cloud", token: "", channelId: "",
   sendTime: "09:00", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
-  paused: false, lastRunDate: null,
+  paused: false, lastRunDate: null, mode: "assist", channelLink: "https://whatsapp.com/channel/0029VbEZW8I0rGiMyFg03U1w", dueId: null,
 });
 let questions = load(KEY_Q, []);
 let settings = { ...defaults(), ...load(KEY_S, {}) };
@@ -123,6 +123,7 @@ async function tick() {
     settings.lastRunDate = now.date; saveS();
     const q = pickNext(now.date);
     if (!q) { settings.lastRunDate = prev; saveS(); return; }
+    if (settings.mode === "assist") { settings.dueId = q.id; saveS(); notifyDue(q); return; }
     const r = await dispatch(q);
     toast(r.ok ? "Daily question sent to your channel." : "Daily send failed: " + r.error, r.ok ? "success" : "error");
   };
@@ -130,6 +131,35 @@ async function tick() {
   else await run();
   render();
 }
+
+/* ---------- official-app (assisted) mode ---------- */
+function notifyDue(q) {
+  toast("Time to post today's question.", "success");
+  if ("Notification" in window && Notification.permission === "granted") new Notification("Time to post today's question", { body: q.content.slice(0, 120) });
+}
+async function copyText(t) { try { await navigator.clipboard.writeText(t); toast("Copied.", "success"); } catch { toast("Couldn't copy. Select the text manually.", "error"); } }
+function renderDue() {
+  const el = $("#dueCard"), q = questions.find((x) => x.id === settings.dueId && x.status === "PENDING");
+  if (settings.mode !== "assist" || !q) { el.innerHTML = ""; document.title = "Channel Questions"; return; }
+  document.title = "● Post due · Channel Questions";
+  const poll = q.type === "POLL";
+  el.innerHTML = `<div class="card due"><h2>Ready to post</h2>
+    <p class="muted small">Copy it, open your channel in WhatsApp, post it, then press "I posted it".${poll ? " Create it as a poll from the attach menu: paste the question, then each option." : ""}</p>
+    ${bubble(q.type, q.content, q.pollOptions || [], q.allowMultipleAnswers)}
+    <div class="row"><button class="btn primary" data-due="copy">Copy question</button>
+    ${poll ? '<button class="btn" data-due="opts">Copy options</button>' : ""}
+    <a class="btn" href="${esc(settings.channelLink)}" target="_blank" rel="noopener">Open channel</a>
+    <button class="btn" data-due="done">I posted it</button><button class="btn" data-due="skip">Skip today</button></div></div>`;
+}
+$("#dueCard").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-due]"); if (!b) return;
+  const q = questions.find((x) => x.id === settings.dueId); if (!q) return;
+  const a = b.dataset.due;
+  if (a === "copy") copyText(q.content);
+  if (a === "opts") copyText((q.pollOptions || []).join("\n"));
+  if (a === "done") { q.status = "SENT"; q.sentAt = new Date().toISOString(); q.errorMessage = null; settings.dueId = null; settings.lastRunDate = today(); saveQ(); saveS(); render(); toast("Marked as posted.", "success"); }
+  if (a === "skip") { settings.dueId = null; settings.lastRunDate = today(); saveS(); render(); toast("Skipped for today. The question stays in the queue."); }
+});
 
 /* ---------- previews & question form ---------- */
 function bubble(type, content, opts = [], multi = false) {
@@ -211,7 +241,10 @@ function render() {
   $("#upNext").innerHTML = nxt ? `<div style="max-width:420px">${bubble(nxt.type, nxt.content, nxt.pollOptions || [], nxt.allowMultipleAnswers)}</div>`
     : `<p class="muted">Your queue is empty, so nothing will be posted.</p>`;
 
-  const ready = settings.apiUrl && settings.token && settings.channelId;
+  const assist = settings.mode === "assist";
+  const ready = assist || (settings.apiUrl && settings.token && settings.channelId);
+  $("#sendNow").textContent = assist ? "Prepare next question now" : "Send next question now";
+  renderDue();
   const n = $("#notice");
   n.hidden = !!ready;
   n.innerHTML = 'WhatsApp isn\'t connected yet. Add your API URL, token and channel ID under <strong>Schedule</strong>.';
@@ -259,6 +292,11 @@ $("#qTable").addEventListener("click", async (e) => {
 $("#filters").addEventListener("click", (e) => { const b = e.target.closest("[data-f]"); if (b) { filter = b.dataset.f; render(); } });
 
 $("#sendNow").onclick = async () => {
+  if (settings.mode === "assist") {
+    const p = pickNext(today());
+    if (!p) return toast("No pending question is ready.");
+    settings.dueId = p.id; saveS(); render(); return;
+  }
   if (!confirm("This posts the next question to your live WhatsApp Channel now. Continue?")) return;
   const q = pickNext(today());
   if (!q) return toast("No pending question is ready to send.");
@@ -287,8 +325,18 @@ $("#channelList").addEventListener("click", async (e) => {
 /* ---------- settings ---------- */
 function fillSettings() {
   $("#apiUrl").value = settings.apiUrl; $("#token").value = settings.token; $("#channelId").value = settings.channelId;
-  $("#sendTime").value = settings.sendTime; $("#running").checked = !settings.paused; runLabel();
+  $("#sendTime").value = settings.sendTime; $("#mode").value = settings.mode; $("#channelLink").value = settings.channelLink; modeUI(); $("#running").checked = !settings.paused; runLabel();
 }
+function modeUI() {
+  const a = $("#mode").value === "assist";
+  $("#apiFields").hidden = a; $("#connNote").hidden = !a; $("#checkConn").hidden = a;
+}
+$("#mode").onchange = modeUI;
+$("#notifyBtn").onclick = async () => {
+  if (!("Notification" in window)) return toast("This browser doesn't support notifications.", "error");
+  const p = await Notification.requestPermission();
+  toast(p === "granted" ? "Notifications enabled." : "Notifications are blocked in your browser settings.", p === "granted" ? "success" : "error");
+};
 function runLabel() {
   $("#runLabel").textContent = "Automation " + (settings.paused ? "paused" : "running");
   $("#runHint").textContent = settings.paused ? "Nothing is posted until you resume." : "The next question goes out at the time below.";
@@ -298,7 +346,7 @@ $("#timezone").innerHTML = [...new Set(["UTC", settings.timezone, ...zones])].ma
 $("#running").onchange = (e) => { settings.paused = !e.target.checked; saveS(); runLabel(); render(); toast(settings.paused ? "Automation paused." : "Automation resumed.", "success"); };
 $("#settingsForm").onsubmit = (e) => {
   e.preventDefault();
-  Object.assign(settings, { apiUrl: $("#apiUrl").value.trim(), token: $("#token").value.trim(), channelId: $("#channelId").value.trim(), sendTime: $("#sendTime").value, timezone: $("#timezone").value });
+  Object.assign(settings, { mode: $("#mode").value, channelLink: $("#channelLink").value.trim(), apiUrl: $("#apiUrl").value.trim(), token: $("#token").value.trim(), channelId: $("#channelId").value.trim(), sendTime: $("#sendTime").value, timezone: $("#timezone").value });
   saveS(); render(); toast("Settings saved.", "success");
 };
 $("#checkConn").onclick = async () => {

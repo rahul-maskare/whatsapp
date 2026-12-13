@@ -30,6 +30,7 @@
           <button class="btn" id="findChannel">Find channel ID</button>
         </div>
       </div>
+      <div id="dueCard"></div>
       <div class="stats" id="stats"></div>
       <div class="card">
         <h2>Up next</h2>
@@ -68,16 +69,26 @@
           <label>Post time<input type="time" id="sendTime" required></label>
           <label>Timezone<select id="timezone"></select></label>
 
+          <h2 class="mt">Posting method</h2>
+          <label>How should questions reach your channel?
+            <select id="mode">
+              <option value="assist">Official WhatsApp app: reminder + one-click copy (no API, no token)</option>
+              <option value="api">Automatic via a third-party API (Whapi.Cloud / WAHA)</option>
+            </select></label>
+          <label>Your channel link<input id="channelLink" placeholder="https://whatsapp.com/channel/…" autocomplete="off"></label>
+          <button class="btn sm" type="button" id="notifyBtn">Enable desktop notifications</button>
+
+          <div id="apiFields">
           <h2 class="mt">WhatsApp API</h2>
           <label>API URL<input id="apiUrl" placeholder="https://gate.whapi.cloud" autocomplete="off"></label>
           <label>API token<input id="token" type="password" autocomplete="off"></label>
           <label>Channel ID<input id="channelId" placeholder="120363xxxxxxxxxxxx@newsletter" autocomplete="off"></label>
-          <p class="muted small">Stored only in this browser's localStorage.</p>
+          <p class="muted small">Stored only in this browser's localStorage.</p></div>
           <div class="row"><button class="btn primary" type="submit">Save settings</button>
           <button class="btn" type="button" id="checkConn">Test connection</button></div>
         </form>
         <div class="card">
-          <h2>Connection status</h2>
+          <h2>Connection status</h2><p class="small muted" id="connNote" hidden>Not needed in official-app mode: you post from your own WhatsApp.</p>
           <ul class="checks" id="connResult"><li class="muted">Press "Test connection".</li></ul>
           <h2 class="mt">How scheduling works</h2>
           <p class="small muted">The scheduler runs inside this page and checks every 30 seconds. It posts one question per day once your post time has passed, so <strong>keep this tab open</strong> (a pinned tab on an always-on computer works well).</p>

@@ -2,6 +2,12 @@
 
 No build step, no server, no database. Three files: `index.html`, `style.css`, `app.js`.
 
+## Two posting modes
+- **Official WhatsApp app (default):** no API, no token, nothing third-party. At your post time the app shows a "Ready to post" card (and a desktop notification if enabled) with *Copy question*, *Copy options* (polls) and *Open channel*. You post it yourself in WhatsApp, then press *I posted it*.
+- **Automatic via API:** needs a third-party gateway (Whapi.Cloud / WAHA). See limits below.
+
+WhatsApp does not offer an official API for posting to Channels, which is why fully automatic posting always needs a third-party service.
+
 ## Run it
 Serve the folder (opening `index.html` directly also works in most browsers, but a local server is more reliable):
 

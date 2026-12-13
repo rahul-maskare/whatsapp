@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Channel Questions</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap bar">
+      <strong class="brand">Channel Questions</strong>
+      <nav id="nav" aria-label="Main">
+        <button data-view="dashboard" aria-current="page">Dashboard</button>
+        <button data-view="questions">Questions</button>
+        <button data-view="settings">Schedule</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="notice" class="notice" hidden></div>
+
+    <!-- Dashboard -->
+    <section id="view-dashboard" class="view">
+      <div class="head">
+        <div><h1>Dashboard</h1><p class="muted">What goes out to your channel, and when.</p></div>
+        <div class="row">
+          <button class="btn primary" id="sendNow">Send next question now</button>
+          <button class="btn" id="findChannel">Find channel ID</button>
+        </div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="card">
+        <h2>Up next</h2>
+        <div id="upNext"></div>
+      </div>
+    </section>
+
+    <!-- Questions -->
+    <section id="view-questions" class="view" hidden>
+      <div class="head">
+        <div><h1>Questions</h1><p class="muted">Posts go out in queue order, one per day.</p></div>
+        <div class="row">
+          <button class="btn" id="openImport">Bulk import</button>
+          <button class="btn" id="exportQ">Export JSON</button>
+        </div>
+      </div>
+      <div class="split">
+        <div class="card"><h2>Add a question</h2><div id="addForm"></div></div>
+        <div class="card flush">
+          <div class="tabs" id="filters" role="tablist" aria-label="Filter by status"></div>
+          <div id="qTable"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section id="view-settings" class="view" hidden>
+      <div class="head"><div><h1>Schedule</h1><p class="muted">Pick the daily post time and connect WhatsApp.</p></div></div>
+      <div class="split even">
+        <form class="card" id="settingsForm">
+          <h2>Daily schedule</h2>
+          <label class="switch-row">
+            <span><strong id="runLabel">Automation running</strong><small class="muted" id="runHint"></small></span>
+            <input type="checkbox" id="running" role="switch">
+          </label>
+          <label>Post time<input type="time" id="sendTime" required></label>
+          <label>Timezone<select id="timezone"></select></label>
+
+          <h2 class="mt">WhatsApp API</h2>
+          <label>API URL<input id="apiUrl" placeholder="https://gate.whapi.cloud" autocomplete="off"></label>
+          <label>API token<input id="token" type="password" autocomplete="off"></label>
+          <label>Channel ID<input id="channelId" placeholder="120363xxxxxxxxxxxx@newsletter" autocomplete="off"></label>
+          <p class="muted small">Stored only in this browser's localStorage.</p>
+          <div class="row"><button class="btn primary" type="submit">Save settings</button>
+          <button class="btn" type="button" id="checkConn">Test connection</button></div>
+        </form>
+        <div class="card">
+          <h2>Connection status</h2>
+          <ul class="checks" id="connResult"><li class="muted">Press "Test connection".</li></ul>
+          <h2 class="mt">How scheduling works</h2>
+          <p class="small muted">The scheduler runs inside this page and checks every 30 seconds. It posts one question per day once your post time has passed, so <strong>keep this tab open</strong> (a pinned tab on an always-on computer works well).</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Dialogs -->
+  <dialog id="channelDlg"><div class="dlg">
+    <div class="dlg-head"><h2>Find your channel ID</h2><button class="x" data-close aria-label="Close">×</button></div>
+    <div id="channelList"></div>
+  </div></dialog>
+
+  <dialog id="editDlg"><div class="dlg">
+    <div class="dlg-head"><h2>Edit question</h2><button class="x" data-close aria-label="Close">×</button></div>
+    <div id="editForm"></div>
+  </div></dialog>
+
+  <dialog id="importDlg"><div class="dlg">
+    <div class="dlg-head"><h2>Import questions</h2><button class="x" data-close aria-label="Close">×</button></div>
+    <p class="small muted">Upload or paste CSV or JSON (up to 500). CSV columns: <code>content, type, options, allowMultipleAnswers, scheduledDate</code>. Separate poll options with <code>|</code>.</p>
+    <p class="small"><a href="#" id="sampleCsv">Download sample CSV</a> · <a href="#" id="sampleJson">Download sample JSON</a></p>
+    <input type="file" id="importFile" accept=".csv,.json,text/csv,application/json">
+    <textarea id="importText" rows="7" class="mono" aria-label="Pasted CSV or JSON"></textarea>
+    <div id="importResult" class="small"></div>
+    <button class="btn primary" id="runImport">Import questions</button>
+  </div></dialog>
+
+  <div id="toasts" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
